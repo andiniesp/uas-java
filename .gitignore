@@ -1,0 +1,8 @@
+node_modules
+target
+.mvn
+.settings
+.classpath
+.project
+*.class
+.DS_Store
