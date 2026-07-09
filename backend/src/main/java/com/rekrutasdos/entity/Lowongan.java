@@ -17,6 +17,7 @@ public class Lowongan {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_penawaran", nullable = false)
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"lowonganList", "hibernateLazyInitializer", "handler"})
     private PenawaranMataKuliah penawaran;
 
     @Column(nullable = false)

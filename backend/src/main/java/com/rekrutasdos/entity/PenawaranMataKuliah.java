@@ -3,6 +3,7 @@ package com.rekrutasdos.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 @Entity
@@ -16,12 +17,12 @@ public class PenawaranMataKuliah {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_matkul", nullable = false)
-    @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"penawaranList"})
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"penawaranList", "hibernateLazyInitializer", "handler"})
     private MataKuliah mataKuliah;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_dosen", nullable = false)
-    @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"penawaranList"})
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"penawaranList", "hibernateLazyInitializer", "handler"})
     private Dosen dosen;
 
     @Column(nullable = false, length = 20)
@@ -29,6 +30,12 @@ public class PenawaranMataKuliah {
 
     @Column(length = 20)
     private String hari;
+
+    @Column(name = "jam_mulai")
+    private LocalTime jamMulai;
+
+    @Column(name = "jam_selesai")
+    private LocalTime jamSelesai;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -61,6 +68,10 @@ public class PenawaranMataKuliah {
     public void setSemester(String semester) { this.semester = semester; }
     public String getHari() { return hari; }
     public void setHari(String hari) { this.hari = hari; }
+    public LocalTime getJamMulai() { return jamMulai; }
+    public void setJamMulai(LocalTime jamMulai) { this.jamMulai = jamMulai; }
+    public LocalTime getJamSelesai() { return jamSelesai; }
+    public void setJamSelesai(LocalTime jamSelesai) { this.jamSelesai = jamSelesai; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public List<Lowongan> getLowonganList() { return lowonganList; }

@@ -18,10 +18,12 @@ public class Lamaran {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_lowongan", nullable = false)
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"lamaranList", "hibernateLazyInitializer", "handler"})
     private Lowongan lowongan;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_mahasiswa", nullable = false)
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"lamaranList", "hibernateLazyInitializer", "handler"})
     private Mahasiswa mahasiswa;
 
     @Column(name = "dokumen_khs", length = 255)

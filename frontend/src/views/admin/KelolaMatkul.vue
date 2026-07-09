@@ -100,8 +100,8 @@
             <tr>
               <th class="text-left text-teal-darken-4 font-weight-bold">Mata Kuliah</th>
               <th class="text-left text-teal-darken-4 font-weight-bold">Dosen Pengampu</th>
-                <th class="text-center text-teal-darken-4 font-weight-bold">Hari</th>
-                <th class="text-center text-teal-darken-4 font-weight-bold">Aksi</th>
+              <th class="text-center text-teal-darken-4 font-weight-bold">Jadwal</th>
+              <th class="text-center text-teal-darken-4 font-weight-bold">Aksi</th>
             </tr>
           </thead>
           <tbody>
@@ -109,7 +109,9 @@
               <td class="font-weight-bold text-grey-darken-4 py-3">{{ namaMatkul(p.matkulId) }}</td>
               <td class="text-grey-darken-3">{{ namaDosen(p.dosenId) }}</td>
               <td class="text-center">
-                <v-chip size="small" color="teal-darken-2" variant="tonal" class="font-weight-bold">{{ p.hari }}</v-chip>
+                <v-chip size="small" color="teal-darken-2" variant="tonal" class="font-weight-bold">
+                  {{ p.hari || '-' }} {{ p.jamMulai && p.jamSelesai ? p.jamMulai.slice(0,5) + '-' + p.jamSelesai.slice(0,5) : '' }}
+                </v-chip>
               </td>
               <td class="text-center">
                 <v-btn icon="mdi-delete-outline" variant="text" size="small" color="red-darken-3" @click="hapusPenawaran(p)" />
@@ -188,15 +190,49 @@
             class="mb-3"
             hide-details="auto"
           />
-          <v-select
-            v-model="formPenawaran.hari"
-            :items="hariOptions"
-            label="Pilih Hari"
+          <v-text-field
+            v-model="formPenawaran.semester"
+            label="Semester (Contoh: Ganjil 2025/2026)"
             variant="outlined"
             color="teal-darken-4"
-            class="mb-4"
+            class="mb-3"
             hide-details="auto"
           />
+          <v-row dense>
+            <v-col cols="4">
+              <v-select
+                v-model="formPenawaran.hari"
+                :items="hariOptions"
+                label="Pilih Hari"
+                variant="outlined"
+                color="teal-darken-4"
+                class="mb-4"
+                hide-details="auto"
+              />
+            </v-col>
+            <v-col cols="4">
+              <v-text-field
+                v-model="formPenawaran.jamMulai"
+                type="time"
+                label="Jam Mulai"
+                variant="outlined"
+                color="teal-darken-4"
+                class="mb-4"
+                hide-details="auto"
+              />
+            </v-col>
+            <v-col cols="4">
+              <v-text-field
+                v-model="formPenawaran.jamSelesai"
+                type="time"
+                label="Jam Selesai"
+                variant="outlined"
+                color="teal-darken-4"
+                class="mb-4"
+                hide-details="auto"
+              />
+            </v-col>
+          </v-row>
         </div>
 
         <div class="d-flex ga-3 mt-4">
@@ -211,7 +247,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { matakuliah, penawaran } from '../../api/axios'
+import { matakuliah, penawaran, admin } from '../../api/axios'
 
 const tab = ref('matkul')
 
@@ -237,6 +273,7 @@ const formPenawaran = ref({
   id: null,
   matkulId: null,
   dosenId: null,
+  semester: '',
   hari: null,
 })
 
@@ -244,9 +281,10 @@ const hariOptions = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat']
 
 onMounted(async () => {
   try {
-    const [mkRes, penRes] = await Promise.all([
+    const [mkRes, penRes, dosenRes] = await Promise.all([
       matakuliah.getAll(),
       penawaran.getAll(),
+      admin.getDosen(),
     ])
     matkulList.value = mkRes.data.map(m => ({
       id: m.idMatkul,
@@ -258,15 +296,15 @@ onMounted(async () => {
       id: p.idPenawaran,
       matkulId: p.mataKuliah?.idMatkul,
       dosenId: p.dosen?.idUser,
+      semester: p.semester || '',
       hari: p.hari || '-',
+      jamMulai: p.jamMulai || '',
+      jamSelesai: p.jamSelesai || '',
     }))
-    const dosenSet = new Map()
-    penRes.data.forEach(p => {
-      if (p.dosen && !dosenSet.has(p.dosen.idUser)) {
-        dosenSet.set(p.dosen.idUser, { id: p.dosen.idUser, nama: p.dosen.nama })
-      }
-    })
-    daftarDosen.value = Array.from(dosenSet.values())
+    daftarDosen.value = dosenRes.data.map(d => ({
+      id: d.idUser,
+      nama: d.nama,
+    }))
   } catch (err) {
     errorMessage.value = err.response?.data?.message || 'Gagal memuat data.'
   } finally {
@@ -322,18 +360,30 @@ async function hapusMatkul(item) {
 }
 
 function bukaTambahPenawaran() {
-  formPenawaran.value = { id: null, matkulId: null, dosenId: null, hari: null }
+  formPenawaran.value = { id: null, matkulId: null, dosenId: null, semester: '', hari: null, jamMulai: '', jamSelesai: '' }
   dialogPenawaran.value = true
 }
 
 async function simpanPenawaran() {
   try {
-    const res = await penawaran.create({
+    const body = {
       mataKuliah: { idMatkul: formPenawaran.value.matkulId },
       dosen: { idUser: formPenawaran.value.dosenId },
+      semester: formPenawaran.value.semester,
       hari: formPenawaran.value.hari,
+    }
+    if (formPenawaran.value.jamMulai) body.jamMulai = formPenawaran.value.jamMulai
+    if (formPenawaran.value.jamSelesai) body.jamSelesai = formPenawaran.value.jamSelesai
+    const res = await penawaran.create(body)
+    penawaranList.value.push({
+      id: res.data.idPenawaran,
+      matkulId: formPenawaran.value.matkulId,
+      dosenId: formPenawaran.value.dosenId,
+      semester: formPenawaran.value.semester,
+      hari: formPenawaran.value.hari,
+      jamMulai: formPenawaran.value.jamMulai,
+      jamSelesai: formPenawaran.value.jamSelesai,
     })
-    penawaranList.value.push({ id: res.data.idPenawaran, matkulId: formPenawaran.value.matkulId, dosenId: formPenawaran.value.dosenId, hari: formPenawaran.value.hari })
     dialogPenawaran.value = false
   } catch (err) {
     errorMessage.value = err.response?.data?.message || 'Gagal menyimpan penawaran.'

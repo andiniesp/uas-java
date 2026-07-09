@@ -14,6 +14,7 @@ public class Notifikasi {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_lamaran", nullable = false)
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"notifikasiList", "hibernateLazyInitializer", "handler"})
     private Lamaran lamaran;
 
     @Column(name = "jenis_status", length = 50)
